@@ -175,6 +175,45 @@ GIF tools are currently limited: `get_gif_search` and `send_gif` are available, 
 
 ---
 
+## 🔒 Read-Only Mode
+
+To prevent accidental writes (e.g., replying to the wrong chat), start the server in read-only mode. In this mode, only read tools (list chats, get messages, search, etc.) are functional. All write tools — `send_message`, `reply_to_message`, `edit_message`, `delete_message`, `send_reaction`, `save_draft`, `forward_message`, any admin/moderation action, profile edits, etc. — return a disabled-mode message without contacting Telegram.
+
+Enable it either way:
+
+**CLI flag:**
+```bash
+telegram-mcp --read-only
+```
+
+**Environment variable (accepts `1`, `true`, `yes`, `on`):**
+```bash
+TELEGRAM_MCP_READ_ONLY=true telegram-mcp
+```
+
+The CLI flag takes precedence if both are set.
+
+**Example `claude_desktop_config.json`:**
+```json
+{
+  "mcpServers": {
+    "telegram": {
+      "command": "telegram-mcp",
+      "args": ["--read-only"],
+      "env": {
+        "TELEGRAM_API_ID": "...",
+        "TELEGRAM_API_HASH": "...",
+        "TELEGRAM_SESSION_STRING": "..."
+      }
+    }
+  }
+}
+```
+
+Read-only mode applies only to Telegram-modifying actions. Local file reads/writes used by `download_media` and `upload_file` are unchanged — `upload_file` itself is treated as a write tool since it uploads to Telegram servers.
+
+---
+
 ## 📋 Requirements
 - Python 3.10+
 - [Telethon](https://docs.telethon.dev/)
