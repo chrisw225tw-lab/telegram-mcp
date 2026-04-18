@@ -786,6 +786,42 @@ def _configure_read_only_mode_from_cli(argv: Optional[List[str]] = None) -> None
     READ_ONLY_MODE = env_value in _READ_ONLY_TRUE_VALUES
 
 
+def _build_readonly_aware_tool(original_tool):
+    """Return a replacement for `mcp.tool` that enforces READ_ONLY_MODE at call time.
+
+    Tools annotated with readOnlyHint=True are registered unchanged. All other tools
+    (including those without annotations) are wrapped so that, when READ_ONLY_MODE is
+    True at call time, the handler returns a fixed message and does not execute.
+    """
+
+    def readonly_aware_tool(*args, **kwargs):
+        annotations = kwargs.get("annotations")
+        is_read_only_tool = bool(getattr(annotations, "readOnlyHint", False))
+
+        def decorator(func):
+            if is_read_only_tool:
+                return original_tool(*args, **kwargs)(func)
+
+            @wraps(func)
+            async def guarded(*call_args, **call_kwargs):
+                if READ_ONLY_MODE:
+                    return (
+                        f"Tool '{func.__name__}' is disabled: the server is running "
+                        f"in read-only mode. Restart without --read-only (and unset "
+                        f"TELEGRAM_MCP_READ_ONLY) to enable write operations."
+                    )
+                return await func(*call_args, **call_kwargs)
+
+            return original_tool(*args, **kwargs)(guarded)
+
+        return decorator
+
+    return readonly_aware_tool
+
+
+mcp.tool = _build_readonly_aware_tool(mcp.tool)
+
+
 @mcp.tool(annotations=ToolAnnotations(title="Get Chats", openWorldHint=True, readOnlyHint=True))
 async def get_chats(page: int = 1, page_size: int = 20) -> str:
     """
