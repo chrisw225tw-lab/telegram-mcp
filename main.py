@@ -1,4 +1,5 @@
 import argparse
+import inspect
 import os
 import sys
 import json
@@ -810,7 +811,10 @@ def _build_readonly_aware_tool(original_tool):
                         f"in read-only mode. Restart without --read-only (and unset "
                         f"TELEGRAM_MCP_READ_ONLY) to enable write operations."
                     )
-                return await func(*call_args, **call_kwargs)
+                result = func(*call_args, **call_kwargs)
+                if inspect.isawaitable(result):
+                    return await result
+                return result
 
             return original_tool(*args, **kwargs)(guarded)
 

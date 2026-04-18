@@ -1,9 +1,11 @@
+import asyncio
 import os
 
 os.environ.setdefault("TELEGRAM_API_ID", "12345")
 os.environ.setdefault("TELEGRAM_API_HASH", "dummy_hash")
 
 import pytest
+from mcp.types import ToolAnnotations
 import main
 
 
@@ -47,10 +49,6 @@ def test_cli_flag_overrides_env_true(monkeypatch):
     monkeypatch.setenv("TELEGRAM_MCP_READ_ONLY", "true")
     main._configure_read_only_mode_from_cli(["--read-only"])
     assert main.READ_ONLY_MODE is True
-
-
-import asyncio
-from mcp.types import ToolAnnotations
 
 
 def test_read_only_tool_runs_in_read_only_mode():
