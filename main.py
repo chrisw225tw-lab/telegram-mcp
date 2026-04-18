@@ -767,8 +767,8 @@ _READ_ONLY_TRUE_VALUES = {"1", "true", "yes", "on"}
 def _configure_read_only_mode_from_cli(argv: Optional[List[str]] = None) -> None:
     """Set READ_ONLY_MODE from --read-only CLI flag or TELEGRAM_MCP_READ_ONLY env var.
 
-    CLI flag takes precedence over the env var. Called early (at import time via
-    main()) so that @mcp.tool decorators can apply read-only guards at decoration.
+    CLI flag takes precedence over the env var. Called once from main() before the
+    event loop starts, so the flag is stable for the lifetime of the process.
     """
     parser = argparse.ArgumentParser(
         prog="telegram-mcp",

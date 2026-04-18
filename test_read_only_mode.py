@@ -1,8 +1,9 @@
 import os
 
-os.environ["TELEGRAM_API_ID"] = "12345"
-os.environ["TELEGRAM_API_HASH"] = "dummy_hash"
+os.environ.setdefault("TELEGRAM_API_ID", "12345")
+os.environ.setdefault("TELEGRAM_API_HASH", "dummy_hash")
 
+import pytest
 import main
 
 
@@ -36,5 +37,13 @@ def test_env_var_false_values(monkeypatch):
 def test_cli_flag_overrides_env_false(monkeypatch):
     main.READ_ONLY_MODE = False
     monkeypatch.setenv("TELEGRAM_MCP_READ_ONLY", "false")
+    main._configure_read_only_mode_from_cli(["--read-only"])
+    assert main.READ_ONLY_MODE is True
+
+
+def test_cli_flag_overrides_env_true(monkeypatch):
+    """CLI --read-only is a no-op when env already enables, but still correctly parses."""
+    main.READ_ONLY_MODE = False
+    monkeypatch.setenv("TELEGRAM_MCP_READ_ONLY", "true")
     main._configure_read_only_mode_from_cli(["--read-only"])
     assert main.READ_ONLY_MODE is True
