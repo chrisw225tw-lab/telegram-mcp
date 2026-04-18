@@ -182,3 +182,27 @@ def test_main_entrypoint_parses_read_only(monkeypatch):
     assert call_order == ["read_only", "allowed_roots"]
     assert called_with["argv"] == ["--read-only", "/tmp"]
     assert main.READ_ONLY_MODE is True
+
+
+@pytest.mark.asyncio
+async def test_real_write_tool_blocked_in_read_only_mode(monkeypatch):
+    """Integration test: a real registered write tool (send_message) returns the
+    disabled-mode string when READ_ONLY_MODE is True, proving the monkey-patch on
+    the FastMCP instance is effective end-to-end."""
+    monkeypatch.setattr(main, "READ_ONLY_MODE", True)
+    result = await main.send_message(chat_id=12345, message="should not send")
+    assert "read-only" in result.lower()
+    assert "send_message" in result
+
+
+@pytest.mark.asyncio
+async def test_real_read_only_tool_not_wrapped(monkeypatch):
+    """Integration test: a real registered readOnlyHint=True tool (download_media)
+    is NOT wrapped by the guard, so calling it in read-only mode proceeds past the
+    guard. It may still fail for other reasons (no real Telegram connection), but
+    it must not return the 'read-only mode' string."""
+    monkeypatch.setattr(main, "READ_ONLY_MODE", True)
+    result = await main.download_media(chat_id=12345, message_id=1)
+    # The call will fail because there's no real Telegram client, but the failure
+    # must not be the read-only guard message.
+    assert "read-only" not in result.lower()

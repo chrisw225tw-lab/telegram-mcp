@@ -210,7 +210,7 @@ The CLI flag takes precedence if both are set.
 }
 ```
 
-Read-only mode applies only to Telegram-modifying actions. Local file reads/writes used by `download_media` and `upload_file` are unchanged — `upload_file` itself is treated as a write tool since it uploads to Telegram servers.
+Read-only mode applies only to Telegram-modifying actions. `download_media` remains available because it only reads from Telegram (writing to your local disk). `upload_file` is blocked because it uploads to Telegram servers.
 
 ---
 
