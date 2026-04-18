@@ -148,3 +148,29 @@ def test_tool_without_annotations_is_treated_as_write():
     func, _kwargs = registered["unannotated_tool"]
     result = asyncio.run(func())
     assert "read-only" in result.lower()
+
+
+def test_main_entrypoint_parses_read_only(monkeypatch):
+    """main() must call _configure_read_only_mode_from_cli before running the server."""
+    main.READ_ONLY_MODE = False
+    called_with = {}
+
+    def fake_parse(argv):
+        called_with["argv"] = argv
+        main.READ_ONLY_MODE = True
+
+    monkeypatch.setattr(main, "_configure_read_only_mode_from_cli", fake_parse)
+    monkeypatch.setattr(main, "_configure_allowed_roots_from_cli", lambda argv: None)
+    monkeypatch.setattr(main, "nest_asyncio", type("N", (), {"apply": staticmethod(lambda: None)}))
+
+    async def noop():
+        return None
+
+    monkeypatch.setattr(main, "_main", noop)
+    monkeypatch.setattr(main.asyncio, "run", lambda coro: coro.close() or None)
+    monkeypatch.setattr(main.sys, "argv", ["telegram-mcp", "--read-only", "/tmp"])
+
+    main.main()
+
+    assert called_with["argv"] == ["--read-only", "/tmp"]
+    assert main.READ_ONLY_MODE is True

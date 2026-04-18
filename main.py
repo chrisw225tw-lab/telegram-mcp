@@ -745,6 +745,7 @@ def _configure_allowed_roots_from_cli(argv: Optional[List[str]] = None) -> None:
             "for file-path tools."
         ),
     )
+    parser.add_argument("--read-only", action="store_true", default=False)
     parser.add_argument("allowed_roots", nargs="*")
     parsed, _unknown = parser.parse_known_args(argv or [])
 
@@ -5034,6 +5035,7 @@ async def _main() -> None:
 
 
 def main() -> None:
+    _configure_read_only_mode_from_cli(sys.argv[1:])
     _configure_allowed_roots_from_cli(sys.argv[1:])
     nest_asyncio.apply()
     asyncio.run(_main())
