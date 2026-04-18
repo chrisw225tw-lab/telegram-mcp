@@ -759,6 +759,33 @@ def _configure_allowed_roots_from_cli(argv: Optional[List[str]] = None) -> None:
     SERVER_ALLOWED_ROOTS = _dedupe_paths(resolved_roots)
 
 
+READ_ONLY_MODE: bool = False
+
+_READ_ONLY_TRUE_VALUES = {"1", "true", "yes", "on"}
+
+
+def _configure_read_only_mode_from_cli(argv: Optional[List[str]] = None) -> None:
+    """Set READ_ONLY_MODE from --read-only CLI flag or TELEGRAM_MCP_READ_ONLY env var.
+
+    CLI flag takes precedence over the env var. Called early (at import time via
+    main()) so that @mcp.tool decorators can apply read-only guards at decoration.
+    """
+    parser = argparse.ArgumentParser(
+        prog="telegram-mcp",
+        add_help=False,
+    )
+    parser.add_argument("--read-only", action="store_true", default=False)
+    parsed, _unknown = parser.parse_known_args(argv or [])
+
+    global READ_ONLY_MODE
+    if parsed.read_only:
+        READ_ONLY_MODE = True
+        return
+
+    env_value = os.getenv("TELEGRAM_MCP_READ_ONLY", "").strip().lower()
+    READ_ONLY_MODE = env_value in _READ_ONLY_TRUE_VALUES
+
+
 @mcp.tool(annotations=ToolAnnotations(title="Get Chats", openWorldHint=True, readOnlyHint=True))
 async def get_chats(page: int = 1, page_size: int = 20) -> str:
     """
